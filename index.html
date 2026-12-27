@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#fff2df">
+<title>Happy ABC & Numbers Learning World</title>
+<style>
+:root{--orange:#ff805b;--green:#25a879;--blue:#65a9e8;--ink:#344054}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#fff1d8,#fce5f1,#e2f4ff);font-family:"Trebuchet MS",Arial,sans-serif;color:var(--ink);text-align:center}
+.app{width:min(100%,680px);margin:auto;padding:18px 14px 32px}
+h1{color:#f36e4c;font-size:clamp(25px,6vw,34px);margin:5px 0}
+.sub{color:#788397;margin:5px 0 16px}
+.top{display:flex;justify-content:space-between;gap:10px;margin:16px 0 9px}
+.pill{background:#fff;padding:9px 14px;border-radius:20px;font-weight:700;box-shadow:0 3px 10px #0000000c}
+.progress{height:10px;background:#ffffffa8;border-radius:20px;overflow:hidden;margin-bottom:16px}
+#bar{height:100%;width:3.85%;background:linear-gradient(90deg,#ffad57,#ff648b);transition:width .3s}
+.mode-switch,.soundrow,.letters,.actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.lesson,.board{background:#fff;border-radius:24px;padding:16px;box-shadow:0 7px 22px #0000000d}
+.picture{font-size:clamp(68px,18vw,94px);display:block;line-height:1.25;animation:bob 2s ease-in-out infinite;cursor:pointer}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(4deg)}}
+.word{font-size:25px;color:#ed704e;font-weight:800;margin:4px;word-break:break-word}
+.small{font-size:13px;color:#98a0ad}
+button{border:0;border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;color:#fff;background:var(--orange);box-shadow:0 4px 0 #d95b3c;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #d95b3c}
+button:focus-visible{outline:3px solid #344054;outline-offset:3px}
+.green{background:var(--green);box-shadow:0 4px 0 #19865e}
+.blue{background:var(--blue);box-shadow:0 4px 0 #397bb5}
+.purple{background:#8b70e9;box-shadow:0 4px 0 #6048bb}
+.mode-switch button.selected{outline:3px solid #344054;outline-offset:2px}
+.letter{font-size:43px;min-width:95px;padding:7px 24px;background:#f2f4ff;color:#6572b8;box-shadow:none;border:3px solid transparent}
+.letter.active{background:#fff0e9;color:#f36e4c;border-color:#ff9679}
+.word-editor{display:none;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:14px auto 4px;max-width:440px}
+.word-editor.show{display:flex}
+.word-editor input{flex:1;min-width:180px;padding:12px 14px;font-size:17px;font-weight:700;border:3px solid #e6e9f2;border-radius:14px;color:var(--ink);text-align:center;outline:none;font-family:inherit}
+.word-editor input:focus{border-color:#8b70e9}
+.plus-btn{min-width:52px;padding:10px 16px;font-size:24px;line-height:1}
+.board{margin-top:14px;padding:14px}
+.board h2{color:#f07857;margin:2px}
+.hint{color:#8993a3;font-size:14px;margin:7px 0}
+.canvas-box{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto;touch-action:none}
+.canvas-box.wide{width:min(100%,560px);aspect-ratio:2/1;border:3px dashed #ffe0d6;border-radius:18px;background:#fffcfa}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#guide{pointer-events:none}
+#draw{cursor:crosshair}
+#message{min-height:30px;margin:10px 0 2px;font-size:18px;font-weight:800;color:#299b72}
+#stars{min-height:32px;font-size:25px}
+.actions{margin:10px 0}
+.next{width:100%;margin-top:9px;font-size:17px}
+.alphabet{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:12px}
+.alphabet.words-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.alphabet button{padding:10px 0;background:#fff;color:#596579;box-shadow:0 2px 7px #0000000c}
+.alphabet button.current{border:2px solid var(--orange);color:#ed704e;background:#fff2ec}
+.alphabet button.done{background:#dff8e9;color:#218b62}
+.word-chip{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:14px;padding:4px 6px 4px 12px;box-shadow:0 2px 7px #0000000c;border:2px solid transparent}
+.word-chip.current{border-color:var(--orange);background:#fff2ec}
+.word-chip.done{background:#dff8e9}
+.word-chip button.pick{padding:6px 4px;background:transparent;color:#596579;box-shadow:none;font-size:15px}
+.word-chip.current button.pick{color:#ed704e}
+.word-chip.done button.pick{color:#218b62}
+.word-chip button.del{padding:4px 8px;background:#f2f4f7;color:#8993a3;box-shadow:none;font-size:13px;border-radius:10px}
+h3{margin:22px 0 10px}
+footer{color:#9aa2ad;font-size:12px;margin-top:22px}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.celebrate{animation:pop .45s ease}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+@media(max-width:380px){.app{padding:13px 10px}.letter{min-width:82px}.alphabet{gap:5px}.alphabet button{padding:9px 0}}
+</style>
+</head>
+<body>
+<div id="confetti" aria-hidden="true"></div>
+<main class="app">
+  <h1>🌈 Happy Learning World</h1>
+  <p class="sub">See it • Say it • Trace it!</p>
+  <div class="top">
+    <div class="pill" id="counter">Letter 1 of 26</div>
+    <div class="pill">⭐ <span id="score">0</span></div>
+  </div>
+  <div class="progress"><div id="bar"></div></div>
+
+  <div class="mode-switch">
+    <button id="lettersMode" class="green selected" type="button">🔤 Letters A–Z</button>
+    <button id="numbersMode" class="blue" type="button">🔢 Numbers 1–100</button>
+    <button id="wordsMode" class="purple" type="button">📝 Words</button>
+  </div>
+
+  <section class="lesson">
+    <span class="picture" id="picture" role="button" tabindex="0" aria-label="Hear the word">🍎</span>
+    <div class="word" id="word">A is for Apple!</div>
+    <div class="small" id="pictureHint">Tap the picture or listen to hear the word.</div>
+
+    <div class="word-editor" id="wordEditor">
+      <input type="text" id="wordInput" maxlength="20" placeholder="Type a word (e.g. Cat)" aria-label="Type a word to add">
+      <button class="green plus-btn" id="addWord" type="button" aria-label="Add word" title="Add word">+</button>
+    </div>
+
+    <div class="soundrow">
+      <button class="green" id="listenWord">🔊 Listen</button>
+      <button class="blue" id="listenLetter">🔊 Letter sound</button>
+    </div>
+    <div class="letters" id="caseButtons">
+      <button class="letter active" id="upper" type="button">A</button>
+      <button class="letter" id="lower" type="button">a</button>
+    </div>
+  </section>
+
+  <section class="board">
+    <h2 id="heading">Trace uppercase A</h2>
+    <p class="hint" id="boardHint">Follow the dotted shape with your finger or mouse.</p>
+    <div class="canvas-box" id="canvasBox">
+      <canvas id="guide" width="340" height="340"></canvas>
+      <canvas id="draw" width="340" height="340" aria-label="Tracing area"></canvas>
+    </div>
+    <div id="message" aria-live="polite">Ready? Start tracing! ✏️</div>
+    <div id="stars"></div>
+    <div class="actions">
+      <button class="blue" id="clear" type="button">↻ Try again</button>
+      <button class="green" id="hearAgain" type="button">🔊 Hear it</button>
+    </div>
+    <button class="purple next" id="next" type="button">Next letter ➜</button>
+  </section>
+
+  <h3 id="chooserTitle">📚 Choose a letter</h3>
+  <div class="alphabet" id="alphabet"></div>
+  <footer>Made with ❤️ for little learners</footer>
+</main>
+
+<script>
+"use strict";
+
+const letters = [
+ ["A","Apple","🍎"],["B","Ball","⚽"],["C","Cat","🐱"],["D","Dog","🐶"],
+ ["E","Elephant","🐘"],["F","Fish","🐟"],["G","Grapes","🍇"],["H","House","🏠"],
+ ["I","Ice cream","🍦"],["J","Juice","🧃"],["K","Kite","🪁"],["L","Lion","🦁"],
+ ["M","Monkey","🐵"],["N","Nest","🪺"],["O","Orange","🍊"],["P","Penguin","🐧"],
+ ["Q","Queen","👑"],["R","Rabbit","🐰"],["S","Sun","☀️"],["T","Tiger","🐯"],
+ ["U","Umbrella","☂️"],["V","Van","🚐"],["W","Whale","🐳"],["X","Xylophone","🎼"],
+ ["Y","Yo-yo","🪀"],["Z","Zebra","🦓"]
+];
+
+const numberWords = [
+"one","two","three","four","five","six","seven","eight","nine",
+"ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen",
+"twenty","twenty-one","twenty-two","twenty-three","twenty-four","twenty-five","twenty-six","twenty-seven","twenty-eight","twenty-nine",
+"thirty","thirty-one","thirty-two","thirty-three","thirty-four","thirty-five","thirty-six","thirty-seven","thirty-eight","thirty-nine",
+"forty","forty-one","forty-two","forty-three","forty-four","forty-five","forty-six","forty-seven","forty-eight","forty-nine",
+"fifty","fifty-one","fifty-two","fifty-three","fifty-four","fifty-five","fifty-six","fifty-seven","fifty-eight","fifty-nine",
+"sixty","sixty-one","sixty-two","sixty-three","sixty-four","sixty-five","sixty-six","sixty-seven","sixty-eight","sixty-nine",
+"seventy","seventy-one","seventy-two","seventy-three","seventy-four","seventy-five","seventy-six","seventy-seven","seventy-eight","seventy-nine",
+"eighty","eighty-one","eighty-two","eighty-three","eighty-four","eighty-five","eighty-six","eighty-seven","eighty-eight","eighty-nine",
+"ninety","ninety-one","ninety-two","ninety-three","ninety-four","ninety-five","ninety-six","ninety-seven","ninety-eight","ninety-nine",
+"one hundred"
+];
+
+let customWords = ["Cat", "Dog", "Sun"];
+let wordIndex = 0;
+
+let canvasW = 340, canvasH = 340;
+const canvasBox = document.getElementById("canvasBox");
+const guideCanvas = document.getElementById("guide");
+const drawCanvas = document.getElementById("draw");
+const guideCtx = guideCanvas.getContext("2d", {willReadFrequently:true});
+const drawCtx = drawCanvas.getContext("2d", {willReadFrequently:true});
+let mode = "letters", letterIndex = 0, numberIndex = 1, uppercase = true;
+let isDrawing = false, completed = new Set(), audioCtx = null, celebrating = false;
+
+function currentChar(){
+  if(mode === "numbers") return String(numberIndex);
+  if(mode === "words") return customWords[wordIndex] || "";
+  const ch = letters[letterIndex][0];
+  return uppercase ? ch : ch.toLowerCase();
+}
+function currentKey(){
+  if(mode === "numbers") return "n-" + numberIndex;
+  if(mode === "words") return "w-" + wordIndex + "-" + (customWords[wordIndex] || "").toLowerCase();
+  return "l-" + letterIndex + "-" + (uppercase ? "U" : "L");
+}
+function speak(text){
+  if(!text || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = .82; utterance.pitch = 1.15;
+  window.speechSynthesis.speak(utterance);
+}
+function beep(freq, duration = .16, delay = 0){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const start = audioCtx.currentTime + delay;
+    gain.gain.setValueAtTime(.12, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+    osc.start(start); osc.stop(start + duration);
+  }catch(e){}
+}
+function successSound(){[523,659,784,1047].forEach((f,i)=>beep(f,.22,i*.17));}
+function sayCurrentWord(){
+  if(mode === "letters") speak(letters[letterIndex][1]);
+  else if(mode === "numbers") speak(numberWords[numberIndex - 1]);
+  else speak(customWords[wordIndex] || "");
+}
+function sayCurrentValue(){speak(currentChar());}
+function setMessage(text){document.getElementById("message").textContent = text;}
+
+function resizeCanvasForMode(){
+  if(mode === "words"){
+    canvasW = 560; canvasH = 280;
+    canvasBox.classList.add("wide");
+  } else {
+    canvasW = 340; canvasH = 340;
+    canvasBox.classList.remove("wide");
+  }
+  guideCanvas.width = canvasW; guideCanvas.height = canvasH;
+  drawCanvas.width = canvasW; drawCanvas.height = canvasH;
+}
+
+function drawGuide(){
+  guideCtx.clearRect(0, 0, canvasW, canvasH);
+  const ch = currentChar();
+  if(!ch) return;
+  let fontSize;
+  if(mode === "numbers"){
+    fontSize = ch.length === 1 ? 250 : (ch.length === 2 ? 190 : 145);
+  } else if(mode === "words"){
+    fontSize = 150;
+    guideCtx.font = "bold " + fontSize + "px Arial, sans-serif";
+    const maxWidth = canvasW - 50;
+    while(guideCtx.measureText(ch).width > maxWidth && fontSize > 42){
+      fontSize -= 4;
+      guideCtx.font = "bold " + fontSize + "px Arial, sans-serif";
+    }
+  } else {
+    fontSize = 255;
+  }
+  guideCtx.save();
+  guideCtx.font = "bold " + fontSize + "px Arial, sans-serif";
+  guideCtx.textAlign = "center"; guideCtx.textBaseline = "middle";
+  guideCtx.lineJoin = "round"; guideCtx.lineCap = "round";
+  guideCtx.strokeStyle = "#ffb49e";
+  guideCtx.lineWidth = mode === "words" ? 4 : 6;
+  guideCtx.setLineDash([4, 9]);
+  guideCtx.strokeText(ch, canvasW / 2, canvasH / 2 + 5);
+  guideCtx.restore();
+}
+function clearDrawing(){
+  drawCtx.clearRect(0, 0, canvasW, canvasH);
+  isDrawing = false;
+}
+function renderChooser(){
+  const box = document.getElementById("alphabet");
+  box.replaceChildren();
+  box.classList.toggle("words-grid", mode === "words");
+
+  if(mode === "words"){
+    customWords.forEach((w, idx) => {
+      const chip = document.createElement("div");
+      chip.className = "word-chip";
+      if(idx === wordIndex) chip.classList.add("current");
+      if(completed.has("w-" + idx + "-" + w.toLowerCase())) chip.classList.add("done");
+
+      const pick = document.createElement("button");
+      pick.type = "button"; pick.className = "pick"; pick.textContent = w;
+      pick.addEventListener("click", () => {wordIndex = idx; render(); beep(660);});
+
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.textContent = "×";
+      del.setAttribute("aria-label", "Remove " + w);
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        customWords.splice(idx, 1);
+        if(wordIndex >= customWords.length) wordIndex = Math.max(0, customWords.length - 1);
+        render();
+      });
+
+      chip.appendChild(pick);
+      chip.appendChild(del);
+      box.appendChild(chip);
+    });
+    return;
+  }
+
+  const total = mode === "letters" ? 26 : 100;
+  for(let i = 1; i <= total; i++){
+    const btn = document.createElement("button");
+    btn.type = "button";
+    if(mode === "letters"){
+      const idx = i - 1;
+      btn.textContent = letters[idx][0];
+      if(idx === letterIndex) btn.classList.add("current");
+      if(completed.has("l-" + idx + "-U") && completed.has("l-" + idx + "-L")) btn.classList.add("done");
+      btn.addEventListener("click", () => {letterIndex = idx; render(); beep(660);});
+    } else {
+      btn.textContent = String(i);
+      if(i === numberIndex) btn.classList.add("current");
+      if(completed.has("n-" + i)) btn.classList.add("done");
+      btn.addEventListener("click", () => {numberIndex = i; render(); beep(660);});
+    }
+    box.appendChild(btn);
+  }
+}
+function render(){
+  const picture = document.getElementById("picture");
+  const word = document.getElementById("word");
+  const cases = document.getElementById("caseButtons");
+  const chooserTitle = document.getElementById("chooserTitle");
+  const next = document.getElementById("next");
+  const editor = document.getElementById("wordEditor");
+  const listenLetter = document.getElementById("listenLetter");
+
+  resizeCanvasForMode();
+
+  document.getElementById("lettersMode").classList.toggle("selected", mode === "letters");
+  document.getElementById("numbersMode").classList.toggle("selected", mode === "numbers");
+  document.getElementById("wordsMode").classList.toggle("selected", mode === "words");
+  editor.classList.toggle("show", mode === "words");
+
+  if(mode === "letters"){
+    const [letter, name, emoji] = letters[letterIndex];
+    picture.style.display = "block"; picture.textContent = emoji;
+    word.textContent = letter + " is for " + name + "!";
+    document.getElementById("pictureHint").textContent = "Tap the picture or listen to hear the word.";
+    cases.style.display = "flex";
+    listenLetter.style.display = "inline-block";
+    document.getElementById("upper").textContent = letter;
+    document.getElementById("lower").textContent = letter.toLowerCase();
+    document.getElementById("upper").classList.toggle("active", uppercase);
+    document.getElementById("lower").classList.toggle("active", !uppercase);
+    document.getElementById("heading").textContent = "Trace " + (uppercase ? "uppercase " : "lowercase ") + currentChar();
+    document.getElementById("boardHint").textContent = "Follow the dotted shape with your finger or mouse.";
+    document.getElementById("counter").textContent = "Letter " + (letterIndex + 1) + " of 26";
+    document.getElementById("bar").style.width = ((letterIndex + 1) / 26 * 100) + "%";
+    chooserTitle.textContent = "📚 Choose a letter";
+    next.textContent = letterIndex < 25 ? "Next letter ➜" : "Last letter Z";
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("l-")).length;
+  } else if(mode === "numbers"){
+    picture.style.display = "none";
+    word.textContent = numberIndex + " is " + numberWords[numberIndex - 1] + "!";
+    document.getElementById("pictureHint").textContent = "Listen and practise writing the number.";
+    cases.style.display = "none";
+    listenLetter.style.display = "inline-block";
+    document.getElementById("heading").textContent = "Trace number " + numberIndex;
+    document.getElementById("boardHint").textContent = "Follow the dotted shape with your finger or mouse.";
+    document.getElementById("counter").textContent = "Number " + numberIndex + " of 100";
+    document.getElementById("bar").style.width = numberIndex + "%";
+    chooserTitle.textContent = "🔢 Choose a number";
+    next.textContent = numberIndex < 100 ? "Next number ➜" : "Finish numbers 🏆";
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("n-")).length;
+  } else {
+    picture.style.display = "none";
+    const cur = customWords[wordIndex] || "";
+    word.textContent = cur ? "Write: " + cur : "Add a word below!";
+    document.getElementById("pictureHint").textContent = "Type a word and tap + to add more words.";
+    cases.style.display = "none";
+    listenLetter.style.display = "none";
+    document.getElementById("heading").textContent = cur ? "Write \"" + cur + "\"" : "Writing box";
+    document.getElementById("boardHint").textContent = "Trace over the dotted word with your finger or mouse.";
+    document.getElementById("counter").textContent = customWords.length ? "Word " + (wordIndex + 1) + " of " + customWords.length : "0 words";
+    document.getElementById("bar").style.width = customWords.length ? ((wordIndex + 1) / customWords.length * 100) + "%" : "0%";
+    chooserTitle.textContent = "📝 Your words";
+    next.textContent = wordIndex < customWords.length - 1 ? "Next word ➜" : "All words done 🌟";
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("w-")).length;
+  }
+
+  document.getElementById("stars").textContent = "";
+  setMessage(completed.has(currentKey()) && currentChar() ? "You finished this one! ⭐" : "Ready? Start tracing! ✏️");
+  clearDrawing(); drawGuide(); renderChooser();
+}
+function switchMode(newMode){
+  mode = newMode;
+  if(mode === "letters") uppercase = true;
+  render(); beep(720);
+}
+function addNewWord(){
+  const input = document.getElementById("wordInput");
+  const val = input.value.trim();
+  if(!val) return;
+  customWords.push(val);
+  wordIndex = customWords.length - 1;
+  input.value = "";
+  render();
+  beep(780);
+  input.focus();
+}
+function pointerPos(e){
+  const rect = drawCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * canvasW / rect.width,
+    y: (e.clientY - rect.top) * canvasH / rect.height
+  };
+}
+drawCanvas.addEventListener("pointerdown", e => {
+  if(!currentChar() || completed.has(currentKey())) return;
+  e.preventDefault();
+  if(drawCanvas.setPointerCapture) drawCanvas.setPointerCapture(e.pointerId);
+  isDrawing = true;
+  const p = pointerPos(e);
+  drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+  drawCtx.lineWidth = mode === "words" ? 13 : 17;
+  drawCtx.lineCap = "round"; drawCtx.lineJoin = "round";
+  drawCtx.strokeStyle = "#27b99a";
+  drawCtx.lineTo(p.x + .1, p.y + .1); drawCtx.stroke();
+});
+drawCanvas.addEventListener("pointermove", e => {
+  if(!isDrawing) return;
+  e.preventDefault();
+  const p = pointerPos(e);
+  drawCtx.lineTo(p.x, p.y); drawCtx.stroke();
+  drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+});
+function endStroke(){
+  if(!isDrawing) return;
+  isDrawing = false; drawCtx.beginPath(); checkTrace();
+}
+drawCanvas.addEventListener("pointerup", endStroke);
+drawCanvas.addEventListener("pointercancel", endStroke);
+drawCanvas.addEventListener("lostpointercapture", endStroke);
+
+function checkTrace(){
+  if(!currentChar() || completed.has(currentKey())) return;
+  const target = guideCtx.getImageData(0, 0, canvasW, canvasH).data;
+  const ink = drawCtx.getImageData(0, 0, canvasW, canvasH).data;
+  let total = 0, covered = 0, inkPixels = 0;
+  for(let y = 8; y < canvasH - 8; y += 3){
+    for(let x = 8; x < canvasW - 8; x += 3){
+      const p = (y * canvasW + x) * 4;
+      if(target[p + 3] < 180 || target[p] < 180 || target[p + 1] > 220) continue;
+      total++;
+      let hit = false;
+      for(let dy = -11; dy <= 11 && !hit; dy += 3){
+        for(let dx = -11; dx <= 11; dx += 3){
+          const nx = x + dx, ny = y + dy;
+          if(nx < 0 || nx >= canvasW || ny < 0 || ny >= canvasH) continue;
+          if(ink[(ny * canvasW + nx) * 4 + 3] > 0){hit = true; break;}
+        }
+      }
+      if(hit) covered++;
+    }
+  }
+  for(let p = 3; p < ink.length; p += 4) if(ink[p] > 0) inkPixels++;
+  const ratio = total ? covered / total : 0;
+  // Require at least 95% of the dotted outline to be traced
+  // before marking a letter, number, or custom word as complete.
+  const threshold = 0.95;
+  const percent = Math.min(100, Math.round(ratio * 100));
+  if(ratio >= threshold && inkPixels > 300) {
+    finishCurrent();
+  } else {
+    setMessage(percent + "% complete — keep tracing! ✏️ (Need 95%)");
+  }
+}
+function finishCurrent(){
+  const key = currentKey();
+  if(completed.has(key) || celebrating) return;
+  completed.add(key); celebrating = true;
+  let praise;
+  if(mode === "letters") praise = "Great job! That's " + letters[letterIndex][0] + " for " + letters[letterIndex][1] + "!";
+  else if(mode === "numbers") praise = "Great job! That's " + numberIndex + "!";
+  else praise = "Great job! You wrote " + customWords[wordIndex] + "!";
+  const msg = document.getElementById("message");
+  msg.textContent = "🎉 " + praise;
+  msg.classList.remove("celebrate"); void msg.offsetWidth; msg.classList.add("celebrate");
+  document.getElementById("stars").textContent = "⭐ 🌟 ⭐ 🌟 ⭐";
+  if(mode === "letters"){
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("l-")).length;
+    const pic = document.getElementById("picture");
+    pic.animate([{transform:"scale(1)"},{transform:"scale(1.35) rotate(12deg)"},{transform:"scale(1)"}],{duration:850,iterations:2});
+  } else if(mode === "numbers"){
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("n-")).length;
+  } else {
+    document.getElementById("score").textContent = [...completed].filter(k => k.startsWith("w-")).length;
+  }
+  renderChooser(); successSound(); makeConfetti();
+  setTimeout(() => speak(praise), 650);
+  setTimeout(() => {celebrating = false;}, 1200);
+}
+function makeConfetti(){
+  const holder = document.getElementById("confetti"), symbols = ["⭐","✨","🎉","🌟"];
+  for(let i = 0; i < 28; i++){
+    const piece = document.createElement("span");
+    piece.textContent = symbols[i % symbols.length];
+    piece.style.position = "absolute"; piece.style.left = Math.random() * 100 + "%";
+    piece.style.top = "-35px"; piece.style.fontSize = (16 + Math.random() * 17) + "px";
+    holder.appendChild(piece);
+    const anim = piece.animate(
+      [{transform:"translateY(0) rotate(0deg)",opacity:1},
+       {transform:"translateY(" + (window.innerHeight + 70) + "px) rotate(480deg)",opacity:0}],
+      {duration:1300 + Math.random() * 1000, easing:"ease-in"});
+    anim.onfinish = () => piece.remove();
+  }
+}
+function nextItem(){
+  if(mode === "letters"){
+    if(letterIndex < 25){letterIndex++; uppercase = true; render(); beep(700);}
+    else{setMessage("You reached Z! Switch to numbers or choose a letter. 🌟"); speak("You reached Z! Great learning!");}
+  } else if(mode === "numbers"){
+    if(numberIndex < 100){numberIndex++; render(); beep(700);}
+    else{
+      const allDone = Array.from({length:100}, (_, i) => completed.has("n-" + (i + 1))).every(Boolean);
+      setMessage(allDone ? "🏆 You traced all numbers from 1 to 100! Fantastic!" : "You reached 100! Choose any number to practise. 🌟");
+      if(allDone){speak("You traced all numbers from one to one hundred. Fantastic!"); makeConfetti();}
+    }
+  } else {
+    if(wordIndex < customWords.length - 1){wordIndex++; render(); beep(700);}
+    else{setMessage("You reached the last word! Tap + to add more. 🌟"); speak("Great job practising your words!");}
+  }
+}
+document.getElementById("lettersMode").addEventListener("click", () => switchMode("letters"));
+document.getElementById("numbersMode").addEventListener("click", () => switchMode("numbers"));
+document.getElementById("wordsMode").addEventListener("click", () => switchMode("words"));
+document.getElementById("addWord").addEventListener("click", addNewWord);
+document.getElementById("wordInput").addEventListener("keydown", e => {
+  if(e.key === "Enter"){e.preventDefault(); addNewWord();}
+});
+document.getElementById("upper").addEventListener("click", () => {uppercase = true; render(); beep(600);});
+document.getElementById("lower").addEventListener("click", () => {uppercase = false; render(); beep(600);});
+document.getElementById("clear").addEventListener("click", () => {
+  clearDrawing(); setMessage("Ready? Start tracing! ✏️"); document.getElementById("stars").textContent = "";
+});
+document.getElementById("next").addEventListener("click", nextItem);
+document.getElementById("listenWord").addEventListener("click", sayCurrentWord);
+document.getElementById("listenLetter").addEventListener("click", sayCurrentValue);
+document.getElementById("hearAgain").addEventListener("click", sayCurrentValue);
+document.getElementById("picture").addEventListener("click", sayCurrentWord);
+document.getElementById("picture").addEventListener("keydown", e => {
+  if(e.key === "Enter" || e.key === " "){e.preventDefault(); sayCurrentWord();}
+});
+render();
+</script>
+</body>
+</html>
